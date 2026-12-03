@@ -21,10 +21,9 @@ import { AccessibilityInfo, Alert, AppState } from 'react-native';
  * `reloadAsync()` corre el bundle nuevo, así que esta constante ya es la suya.
  * Hay que actualizarla en CADA `eas update`: es lo que lee el usuario.
  */
-export const NOVEDADES = [
-  'Con un viaje en curso, "Ver recorrido" en Inicio dice por qué parada vas y cuántas quedan.',
-  'El aviso de que has llegado a tu parada se quita solo a los diez minutos.',
-];
+// Vacía cuando la actualización no trae nada que se note (por ejemplo, el cambio de
+// diciembre de 2026 para dejar de llevar las credenciales de la EMT en la app).
+export const NOVEDADES: string[] = [];
 
 const CLAVE_ULTIMO_ID = 'actualizaciones.ultimoUpdateId';
 
@@ -101,6 +100,9 @@ async function mostrarNovedadesSiCambio(): Promise<void> {
     }
     if (guardado !== actual) {
       await AsyncStorage.setItem(CLAVE_ULTIMO_ID, actual);
+      if (NOVEDADES.length === 0) {
+        return; // un diálogo «Novedades» vacío solo hace perder el foco
+      }
       Alert.alert('Novedades', NOVEDADES.map((n) => `• ${n}`).join('\n'));
     }
   } catch {
