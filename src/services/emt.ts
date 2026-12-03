@@ -1,4 +1,6 @@
 import { Linea, Parada, Tiempo } from '../types';
+import { textoParaFondo } from '../utils/colores';
+import { nombreLegible } from '../utils/nombres';
 import { compararLineas } from '../utils/ordenLineas';
 import { toNumber } from '../utils/text';
 
@@ -361,7 +363,7 @@ export async function getLlegadas(
         tiempoText: isFar ? '+45 min' : min === 0 ? 'En parada' : `${min} min`,
         distanciaM: dist,
         distanciaText: dist !== undefined ? `${dist} m` : '',
-        destino: String(a?.destination ?? '').trim() || undefined,
+        destino: nombreLegible(String(a?.destination ?? '').trim()) || undefined,
       };
     })
     .sort(
@@ -402,20 +404,6 @@ function todayRef(): string {
   return `${d.getFullYear()}${m}${day}`;
 }
 
-/** Texto blanco o negro según el brillo del fondo, para que el badge contraste. */
-function textoParaFondo(hex: string): string {
-  const c = hex.replace('#', '');
-  if (!/^[0-9a-fA-F]{6}$/.test(c)) {
-    return 'FFFFFF';
-  }
-  const r = parseInt(c.slice(0, 2), 16);
-  const g = parseInt(c.slice(2, 4), 16);
-  const b = parseInt(c.slice(4, 6), 16);
-  // Luminancia relativa aproximada (ITU-R BT.601).
-  const luz = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luz > 0.6 ? '000000' : 'FFFFFF';
-}
-
 /**
  * Listado de líneas. Se usa la v2 porque, además de los nombres, devuelve el
  * `color` corporativo de cada línea. El `order` de la API resulta poco intuitivo,
@@ -437,7 +425,7 @@ export async function getLineas(): Promise<Linea[]> {
         id: String(l?.line ?? label),
         lin: label,
         nombre: label,
-        descripcion: [nameA, nameB].filter(Boolean).join(' - '),
+        descripcion: nombreLegible([nameA, nameB].filter(Boolean).join(' - ')),
         colorFondo: color,
         colorTexto: textoParaFondo(color),
       };

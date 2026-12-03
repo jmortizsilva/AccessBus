@@ -1,7 +1,15 @@
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { Aviso, getLlegadas, Llegadas } from '../services/emt';
 import { asegurarPermisoNotificaciones, avisar } from '../services/notificaciones';
 import { lineasDeParada, sentidoDeLinea } from '../data/red';
@@ -24,6 +32,10 @@ export default function ParadaScreen() {
   const route = useRoute<RouteProp<ParadaParams, 'Parada'>>();
   const navigation = useNavigation<Nav>();
   const { isFavorite, addFavorite, removeFavorite, umbralMin, lineas } = useApp();
+  // Con letra grande, «Actualizar» y «Favorito» no caben uno al lado del otro y se partían por
+  // la mitad («Actualiza / r», revisión del 2026-12-03). Desde 1,3 van uno debajo del otro.
+  const { fontScale } = useWindowDimensions();
+  const botonesEnColumna = fontScale > 1.3;
 
   const [parada, setParada] = useState<Parada>(route.params.parada);
   const [times, setTimes] = useState<Tiempo[]>([]);
@@ -159,16 +171,20 @@ export default function ParadaScreen() {
         </Text>
       </View>
 
-      <View style={styles.actionsRow}>
+      <View style={[styles.actionsRow, botonesEnColumna && styles.actionsColumna]}>
         <Pressable
-          style={styles.secondaryButton}
+          style={[styles.secondaryButton, botonesEnColumna && styles.botonEnColumna]}
           onPress={recargar}
           accessibilityRole="button"
           accessibilityLabel="Actualizar tiempos">
           <Text style={styles.secondaryText}>Actualizar</Text>
         </Pressable>
         <Pressable
-          style={[styles.secondaryButton, fav && styles.favActive]}
+          style={[
+            styles.secondaryButton,
+            botonesEnColumna && styles.botonEnColumna,
+            fav && styles.favActive,
+          ]}
           onPress={() => (fav ? removeFavorite(parada.stopCode) : addFavorite(parada))}
           accessibilityRole="button"
           accessibilityLabel={fav ? 'Quitar de favoritos' : 'Añadir a favoritos'}>
@@ -312,6 +328,9 @@ const styles = StyleSheet.create({
   header: { paddingTop: 8, gap: 4 },
   title: { color: theme.textStrong, fontSize: 26, fontWeight: '700' },
   actionsRow: { flexDirection: 'row', gap: 12 },
+  actionsColumna: { flexDirection: 'column' },
+  // En columna, flex: 1 los dejaría sin altura: la mide el texto.
+  botonEnColumna: { flex: 0, paddingVertical: 10 },
   secondaryButton: {
     flex: 1,
     borderRadius: 12,

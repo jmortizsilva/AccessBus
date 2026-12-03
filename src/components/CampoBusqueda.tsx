@@ -54,6 +54,8 @@ export default function CampoBusqueda({
       <TextInput
         ref={inputRef}
         onChangeText={cambiar}
+        // Corto a propósito: si no cabe en una línea, iOS lo encoge hasta que cabe, y con letra
+        // grande quedaba más pequeño que con la de serie (revisión del 2026-12-03).
         placeholder={placeholder}
         placeholderTextColor={theme.textMuted}
         style={styles.input}

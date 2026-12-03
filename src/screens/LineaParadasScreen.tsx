@@ -405,9 +405,7 @@ function LineaParadaRow({
         </Text>
         <Text style={styles.rowMeta}>Parada {parada.stopCode}</Text>
         {enlaces.length > 0 ? (
-          <Text style={styles.enlaces} numberOfLines={2}>
-            Enlaces: {enlaces.map((e) => e.lin).join(', ')}
-          </Text>
+          <Text style={styles.enlaces}>Enlaces: {enlaces.map((e) => e.lin).join(', ')}</Text>
         ) : null}
       </View>
     </Pressable>
@@ -479,9 +477,11 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border },
+  // Mínimos y no fijos: con la letra de accesibilidad el número no cabía en 30 × 30.
   orderBadge: {
-    width: 30,
-    height: 30,
+    minWidth: 30,
+    minHeight: 30,
+    paddingHorizontal: 6,
     borderRadius: 15,
     backgroundColor: theme.cardAlt,
     justifyContent: 'center',

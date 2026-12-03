@@ -7,6 +7,7 @@ import { LineasStackParamList } from '../navigation/types';
 import { useApp } from '../state/AppContext';
 import { hexColor, theme } from '../theme';
 import { Linea } from '../types';
+import { textoParaFondo } from '../utils/colores';
 import { ordenarLineas } from '../utils/ordenLineas';
 import { normalizeText } from '../utils/text';
 
@@ -49,7 +50,7 @@ export default function LineasListScreen() {
 
       <CampoBusqueda
         onChangeText={setQuery}
-        placeholder="Filtrar por número o destino"
+        placeholder="Número o destino"
         accessibilityLabel="Filtrar líneas"
         accessibilityHint="Escribe el número de una línea o parte de su destino"
       />
@@ -97,7 +98,8 @@ function LineaRow({
   onPress: () => void;
 }) {
   const bg = hexColor(linea.colorFondo, theme.primaryDark);
-  const fg = hexColor(linea.colorTexto, '#ffffff');
+  // Se calcula aquí y no se lee de linea.colorTexto: así vale también para una lista guardada.
+  const fg = `#${textoParaFondo(bg)}`;
   return (
     <Pressable
       style={[styles.row, !isLast && styles.divider]}
@@ -110,9 +112,7 @@ function LineaRow({
       </View>
       <View style={styles.rowText}>
         <Text style={styles.rowTitle}>Línea {linea.lin}</Text>
-        <Text style={styles.rowDesc} numberOfLines={2}>
-          {linea.descripcion}
-        </Text>
+        <Text style={styles.rowDesc}>{linea.descripcion}</Text>
       </View>
     </Pressable>
   );
@@ -134,8 +134,10 @@ const styles = StyleSheet.create({
   },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border },
   badge: {
+    // Mínimos y no fijos: con la letra de accesibilidad el número no cabía y se cortaba.
     minWidth: 52,
-    height: 46,
+    minHeight: 46,
+    paddingVertical: 4,
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',

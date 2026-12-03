@@ -24,8 +24,10 @@ import { cancelarViajeActivo, leerViajeVigente, ViajeActivo } from '../services/
 import { Linea, Parada } from '../types';
 
 const STORAGE_FAVORITES = 'busmadrid.favorites.v1';
-const STORAGE_LINEAS = 'busmadrid.lineas.v1';
-const STORAGE_LINEAS_TS = 'busmadrid.lineas.ts.v1';
+// v2 desde el 2026-12-03: los nombres pasan a mayúscula inicial y cambia el color del número de
+// algunas insignias. Con la clave de antes, la lista guardada seguiría como estaba hasta 7 días.
+const STORAGE_LINEAS = 'busmadrid.lineas.v2';
+const STORAGE_LINEAS_TS = 'busmadrid.lineas.ts.v2';
 const STORAGE_LOCATION = 'busmadrid.location.v1';
 const STORAGE_RADIUS = 'busmadrid.radius.v1';
 const STORAGE_FAV_LINEAS = 'busmadrid.favlineas.v1';

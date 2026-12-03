@@ -196,7 +196,7 @@ function SelectorPunto({
       </Text>
       <CampoBusqueda
         onChangeText={setQuery}
-        placeholder="Nombre de parada, calle o dirección"
+        placeholder="Parada, calle o dirección"
         accessibilityLabel={`Buscar ${titulo.toLowerCase()}`}
         accessibilityHint="Escribe el nombre de una parada, una calle o una dirección completa"
       />

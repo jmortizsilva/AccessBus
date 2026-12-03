@@ -51,7 +51,7 @@ export default function BuscarScreen() {
 
       <CampoBusqueda
         onChangeText={setQuery}
-        placeholder="Nombre de parada o de calle, o número de parada"
+        placeholder="Parada o calle"
         accessibilityLabel="Buscar parada"
         accessibilityHint="Escribe el nombre de una parada o calle, o el número exacto de una parada"
       />
