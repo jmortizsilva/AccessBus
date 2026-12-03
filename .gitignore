@@ -45,3 +45,4 @@ yarn-error.*
 
 # Credenciales EMT (no versionar)
 .env
+/.build-simulador
