@@ -3,8 +3,10 @@
 AccessBus te dice cuándo llega tu autobús en Madrid. Es una app **independiente**
 (no oficial) que usa los datos públicos en tiempo real de **EMT Madrid MobilityLabs**.
 
-No necesita registro, no muestra publicidad y no envía tu ubicación a ningún sitio:
-las coordenadas se usan solo dentro del teléfono para calcular qué paradas tienes cerca.
+No necesita registro, no muestra publicidad y no guarda tu ubicación. Para enseñarte las
+paradas cercanas, tus coordenadas van al servidor de AccessBus, que se las pasa a la EMT y no
+las guarda. Durante un viaje con aviso de bajada, la ubicación se queda en el teléfono. El
+detalle está en la [política de privacidad](https://jmortizsilva.github.io/accessbus-web/privacidad.html).
 
 ---
 
