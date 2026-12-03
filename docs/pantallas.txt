@@ -1,0 +1,22 @@
+# Pantallas de AccessBus para las tandas de capturas en el simulador:
+#
+#   herramientas/tanda-simulador.sh <UDID> docs/pantallas.txt <condicion>
+#
+# Una línea por pantalla: la ruta del puente (src/desarrollo/navegacion.ts) y el nombre de la
+# captura. La parada 72 es Cibeles; la 27 y la 001 son líneas con mucho recorrido.
+
+Inicio                  inicio
+Inicio/parada/72        parada-72
+Inicio/linea/27         linea-27-ida
+Inicio/linea/27/2       linea-27-vuelta
+Inicio/Viaje            viaje
+Lineas                  lineas
+Lineas/linea/001        linea-001
+Buscar                  buscar
+Buscar/RutaAB           ruta-ab
+Ajustes                 ajustes
+
+# Lo que la tanda NO alcanza todavía, y hay que mirar aparte:
+# - El resultado de una ruta A→B: necesita dos puntos elegidos.
+# - Inicio con favoritos y con un viaje en curso: depende de lo guardado en el simulador.
+# - Los estados de carga y de error de red.

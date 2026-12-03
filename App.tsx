@@ -7,6 +7,8 @@ import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/un
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Aviso from './src/components/Aviso';
+import { refNavegacion } from './src/desarrollo/navegacion';
+import { usePuenteDeDesarrollo } from './src/desarrollo/usePuente';
 import BuscarStack from './src/navigation/BuscarStack';
 import InicioStack from './src/navigation/InicioStack';
 import LineasStack from './src/navigation/LineasStack';
@@ -32,11 +34,12 @@ const navigationTheme = {
 
 export default function App() {
   useActualizaciones();
+  usePuenteDeDesarrollo();
   return (
     <SafeAreaProvider>
       <AppProvider>
         <StatusBar style="light" />
-        <NavigationContainer theme={navigationTheme}>
+        <NavigationContainer ref={refNavegacion} theme={navigationTheme}>
           <Tab.Navigator
             screenOptions={{
               // El fondo solo se aplica hasta iOS 18; en 26 y 27 manda el cristal del sistema.
