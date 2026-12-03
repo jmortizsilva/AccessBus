@@ -49,21 +49,21 @@ Esqueleto funcional que **compila y empaqueta** (typecheck + bundle iOS OK). Fal
   - En las paradas de una línea, `dataLine` son **IDs internos**, no etiquetas: se
     traducen con el listado de líneas.
 
-### Pendiente
-1. **`passKey` de la app registrada devuelve 403/código 84.** La cuenta funciona
-   (modo Basic con email), así que es la app del portal la que no está habilitada.
-   El servicio **cae automáticamente a Basic** si el passKey falla, así que la app
-   funciona igualmente.
-2. Búsqueda de paradas por **nombre** (la API solo busca por número); se añadiría con
-   GTFS estático o un índice propio.
-3. Para publicar: valorar un **proxy** que guarde las credenciales
-   (`EXPO_PUBLIC_EMT_PROXY_BASE`).
-
 ## Credenciales
 
-Van en `.env` (no versionado) como variables `EXPO_PUBLIC_*`. Admite dos modos:
-`X-ClientId` + `passKey` (recomendado, tras registrar la app en el portal) o
-email + password de la cuenta. Ver [.env.example](.env.example).
+La app no lleva credenciales de la EMT: pregunta al servidor de AccessBus
+(`https://accessbus.jmortiz.es`, repositorio `servidor-accessbus`), que las guarda y
+devuelve las respuestas de la EMT tal cual. La app solo lleva la clave con la que se
+identifica ante ese servidor, `EXPO_PUBLIC_ACCESSBUS_KEY`, que solo abre las consultas
+que hace la app.
+
+Hasta el 3 de diciembre de 2026 las credenciales iban en la app como variables
+`EXPO_PUBLIC_EMT_*` y salían en texto plano en el paquete (comprobado con
+`expo export`). Por eso no hay modo directo: **ninguna variable `EXPO_PUBLIC_` puede
+llevar credenciales**, porque Expo las mete en el paquete.
+
+`scripts/build-red.mjs` sí habla con la EMT directamente, desde el ordenador, con
+`EMT_CLIENT_ID` y `EMT_PASSKEY` (sin el prefijo). Ver [.env.example](.env.example).
 
 ## Comprobaciones
 

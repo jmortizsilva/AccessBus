@@ -2,33 +2,22 @@ import { Linea, Parada, Tiempo } from '../types';
 import { compararLineas } from '../utils/ordenLineas';
 import { toNumber } from '../utils/text';
 
-// API oficial de EMT Madrid (MobilityLabs), HTTPS. Documentación:
-// https://apidocs.emtmadrid.es
+// API oficial de EMT Madrid (MobilityLabs). Documentación: https://apidocs.emtmadrid.es
 //
-// Autenticación: login con email+password (nivel Basic, 25k/día) devuelve un
-// accessToken que va en la cabecera `accessToken` del resto de llamadas.
-// Las credenciales se toman de variables EXPO_PUBLIC_* (.env, no versionado).
-// Para publicar conviene un proxy propio: si defines EXPO_PUBLIC_EMT_PROXY_BASE,
-// las llamadas irán a ese proxy (que guarda las credenciales) en vez de a EMT.
-const DIRECT_BASE = 'https://openapi.emtmadrid.es';
-const PROXY_BASE = process.env.EXPO_PUBLIC_EMT_PROXY_BASE?.trim();
-const BASE = PROXY_BASE || DIRECT_BASE;
-const USE_PROXY = Boolean(PROXY_BASE);
-
-// Dos modos de autenticación admitidos por EMT:
-//  - "Protected" (recomendado): X-ClientId + passKey que da el portal al registrar la
-//    app. No expone tu contraseña personal y la sesión dura más.
-//  - "Basic": email + password de tu cuenta de MobilityLabs (25k peticiones/día).
-const CLIENT_ID = process.env.EXPO_PUBLIC_EMT_CLIENT_ID?.trim() ?? '';
-const PASS_KEY = process.env.EXPO_PUBLIC_EMT_PASSKEY?.trim() ?? '';
-const EMAIL = process.env.EXPO_PUBLIC_EMT_EMAIL?.trim() ?? '';
-const PASSWORD = process.env.EXPO_PUBLIC_EMT_PASSWORD?.trim() ?? '';
+// La app no habla con la EMT directamente: pasa por el servidor de AccessBus
+// (repositorio servidor-accessbus), que guarda las credenciales. Antes iban aquí, como
+// variables EXPO_PUBLIC_*, y salían en texto plano en el paquete de la app: cualquiera
+// podía usar la cuenta. No hay modo directo a propósito: con él, bastaría con que una
+// variable volviera a estar en EAS para que las credenciales se colaran otra vez.
+//
+// El servidor devuelve la respuesta de la EMT tal cual, con las mismas rutas.
+const BASE = 'https://accessbus.jmortiz.es/emt';
+// Va dentro de la app y se puede sacar; por eso el servidor solo deja pasar las consultas
+// que hace la app, no la cuenta.
+const CLAVE_APP = process.env.EXPO_PUBLIC_ACCESSBUS_KEY?.trim() ?? '';
 const NETWORK_TIMEOUT_MS = 20_000;
-/** Intentos por petición, para absorber los fallos intermitentes de la API. */
+/** Intentos por petición, para absorber los fallos intermitentes de la red. */
 const REINTENTOS = 3;
-
-let token: string | undefined;
-let tokenExpiresAt = 0;
 
 const espera = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -63,88 +52,37 @@ async function fetchWithTimeout(url: string, init?: RequestInit): Promise<Respon
   );
 }
 
-async function login(): Promise<string> {
-  // Con proxy, el propio proxy gestiona el login; pedimos un token "vacío".
-  if (USE_PROXY) {
-    token = 'proxy';
-    tokenExpiresAt = Date.now() + 3600_000;
-    return token;
+/**
+ * Qué decir cuando el servidor de AccessBus responde con error. `undefined` si la
+ * respuesta es buena. Se exporta para probarlo.
+ */
+export function errorDelServidor(status: number): string | undefined {
+  if (status >= 200 && status < 300) {
+    return undefined;
   }
-  // Se intentan por orden: passKey (si la app está activa) y luego email/password.
-  // Si la app registrada aún no está habilitada, EMT responde 403/código 84 y
-  // caemos al modo Basic sin que el usuario note nada.
-  const attempts: { label: string; headers: Record<string, string> }[] = [];
-  if (CLIENT_ID && PASS_KEY) {
-    attempts.push({ label: 'passKey', headers: { 'X-ClientId': CLIENT_ID, passKey: PASS_KEY } });
+  // 502: el servidor funciona, pero la EMT no le contesta.
+  if (status === 502) {
+    return 'El servicio de EMT no responde';
   }
-  if (EMAIL && PASSWORD) {
-    attempts.push({ label: 'email', headers: { email: EMAIL, password: PASSWORD } });
-  }
-  if (attempts.length === 0) {
-    throw new Error(
-      'Faltan credenciales de EMT. Define EXPO_PUBLIC_EMT_CLIENT_ID y EXPO_PUBLIC_EMT_PASSKEY ' +
-        '(o EXPO_PUBLIC_EMT_EMAIL y EXPO_PUBLIC_EMT_PASSWORD) en .env',
-    );
-  }
-
-  let ultimoError = 'sin respuesta del servidor';
-  let fallosDeRed = 0;
-  for (const attempt of attempts) {
-    try {
-      const res = await fetchWithTimeout(`${BASE}/v2/mobilitylabs/user/login/`, {
-        headers: attempt.headers,
-      });
-      const json = await res.json();
-      const data = json?.data?.[0];
-      const accessToken = data?.accessToken;
-      if (accessToken) {
-        token = accessToken;
-        const secs = toNumber(data?.tokenSecExpiration) ?? 600;
-        tokenExpiresAt = Date.now() + Math.max(60, secs - 30) * 1000;
-        return accessToken;
-      }
-      // El servidor contestó pero rechazó las credenciales.
-      ultimoError = `credenciales rechazadas (código ${json?.code ?? res.status})`;
-    } catch (error) {
-      fallosDeRed++;
-      ultimoError = String((error as Error).message ?? error);
-    }
-  }
-  // Si todos los intentos fueron fallos de red, el mensaje ya es claro para el
-  // usuario ("Sin conexión con el servicio de EMT"); no lo enterramos en jerga.
-  throw new Error(
-    fallosDeRed === attempts.length
-      ? ultimoError
-      : `No se pudo iniciar sesión en EMT: ${ultimoError}`,
-  );
+  return `No se pudo consultar el servicio de EMT (error ${status})`;
 }
 
-async function getToken(): Promise<string> {
-  if (token && Date.now() < tokenExpiresAt) {
-    return token;
-  }
-  return login();
-}
-
-// Ejecuta una llamada añadiendo el accessToken; si el token ha caducado
-// (código de error de sesión), reintenta una vez tras re-loguear.
+// El servidor inicia sesión en la EMT y renueva el token; aquí solo se manda la clave.
+// Una respuesta de la EMT con error (por ejemplo, el código 90 de una parada que no
+// existe) llega con estado 200 y la interpreta quien llama, como antes.
 async function call(path: string, init: RequestInit): Promise<any> {
-  const run = async () => {
-    const t = await getToken();
-    const res = await fetchWithTimeout(`${BASE}${path}`, {
-      ...init,
-      headers: { ...(init.headers ?? {}), accessToken: t },
-    });
-    return res.json();
-  };
-  let json = await run();
-  const code = String(json?.code ?? '');
-  // 80/81/90 ~ token no válido/caducado. Reintenta una vez.
-  if (['80', '81', '90'].includes(code)) {
-    token = undefined;
-    json = await run();
+  if (!CLAVE_APP) {
+    throw new Error('Falta EXPO_PUBLIC_ACCESSBUS_KEY');
   }
-  return json;
+  const res = await fetchWithTimeout(`${BASE}${path}`, {
+    ...init,
+    headers: { ...(init.headers ?? {}), 'X-App-Key': CLAVE_APP },
+  });
+  const error = errorDelServidor(res.status);
+  if (error) {
+    throw new Error(error);
+  }
+  return res.json();
 }
 
 const apiGet = (path: string) => call(path, { method: 'GET' });

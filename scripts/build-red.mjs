@@ -7,7 +7,9 @@
  * tiempo de ejecución.
  *
  * Uso:  node scripts/build-red.mjs
- * Requiere las credenciales de .env. Conviene re-ejecutarlo de vez en cuando
+ * Requiere las credenciales de .env, con nombres EMT_* y NO EXPO_PUBLIC_*: Expo
+ * mete en el paquete de la app toda variable EXPO_PUBLIC_ que haya en .env.
+ * Conviene re-ejecutarlo de vez en cuando
  * (la red cambia poco, pero cambia).
  */
 import fs from 'fs';
@@ -47,14 +49,14 @@ async function fetchReintento(url, init, intentos = 4) {
 let token;
 async function login() {
   const intentos = [];
-  if (env.EXPO_PUBLIC_EMT_CLIENT_ID && env.EXPO_PUBLIC_EMT_PASSKEY) {
+  if (env.EMT_CLIENT_ID && env.EMT_PASSKEY) {
     intentos.push({
-      'X-ClientId': env.EXPO_PUBLIC_EMT_CLIENT_ID,
-      passKey: env.EXPO_PUBLIC_EMT_PASSKEY,
+      'X-ClientId': env.EMT_CLIENT_ID,
+      passKey: env.EMT_PASSKEY,
     });
   }
-  if (env.EXPO_PUBLIC_EMT_EMAIL && env.EXPO_PUBLIC_EMT_PASSWORD) {
-    intentos.push({ email: env.EXPO_PUBLIC_EMT_EMAIL, password: env.EXPO_PUBLIC_EMT_PASSWORD });
+  if (env.EMT_EMAIL && env.EMT_PASSWORD) {
+    intentos.push({ email: env.EMT_EMAIL, password: env.EMT_PASSWORD });
   }
   for (const headers of intentos) {
     const j = await (
@@ -71,7 +73,8 @@ async function login() {
 async function api(pathname, reintento = true) {
   const r = await fetchReintento(`${BASE}${pathname}`, { headers: { accessToken: token } });
   const j = await r.json();
-  if (['80', '81', '90'].includes(String(j?.code)) && reintento) {
+  // El 90 no: es lo que la EMT responde a algo que no existe, no un token caducado.
+  if (['80', '81'].includes(String(j?.code)) && reintento) {
     await login();
     return api(pathname, false);
   }
